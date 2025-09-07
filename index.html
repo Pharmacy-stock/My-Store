@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Luxury Store Management</title>
+  <style>
+    body {margin:0;font-family:'Poppins',sans-serif;background:linear-gradient(to bottom,#e6f2ff,#ffffff);transition:0.5s;color:#222;}
+    body.dark{background:#111;color:#f0f0f0;}
+    nav{display:flex;justify-content:space-between;align-items:center;background:#007bff;color:white;padding:10px 20px;position:sticky;top:0;z-index:1000;}
+    nav.dark{background:#111;}
+    nav a{color:white;margin:0 10px;text-decoration:none;font-weight:500;transition:0.3s;}
+    nav a:hover{border-bottom:2px solid gold;}
+    button{background:#007bff;color:white;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;transition:0.3s;}
+    button:hover{background:#0056b3;}
+
+    /* Clouds */
+    .cloud{position:absolute;background:white;border-radius:50%;opacity:0.7;animation:float 60s linear infinite;}
+    @keyframes float{from{transform:translateX(-200px);}to{transform:translateX(100vw);}}
+
+    /* Pages */
+    .page{display:none;padding:20px;}
+    .active{display:block;}
+
+    /* Login */
+    #loginPage{display:flex;justify-content:center;align-items:center;height:100vh;background:linear-gradient(to right,#007bff,#66ccff);color:white;}
+    #loginBox{background:white;color:#333;padding:30px;border-radius:15px;box-shadow:0 0 20px rgba(0,0,0,0.2);width:320px;text-align:center;transition:0.3s;}
+    #loginBox:hover{transform:scale(1.05);}
+    #loginBox input{width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;outline:none;transition:0.3s;}
+    #loginBox input:focus{border-color:#007bff;box-shadow:0 0 5px #007bff;}
+    #loginBox button{width:100%;padding:12px;margin-top:10px;}
+
+    /* Inventory */
+    #inventory input{padding:5px;margin:5px;}
+    table{width:100%;border-collapse:collapse;margin-top:10px;}
+    th,td{border:1px solid #ccc;padding:6px;text-align:center;}
+    th{background:#007bff;color:white;}
+    .btn-red{background:#dc3545;color:white;border:none;padding:5px 10px;border-radius:5px;cursor:pointer;}
+    .btn-red:hover{background:#a71d2a;}
+    select, input[type=number]{padding:5px;}
+
+    /* Customer Cards */
+    .customerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:15px;}
+    .customerCard{background:#fff;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1);padding:15px;transition:transform 0.3s;}
+    .customerCard:hover{transform:translateY(-5px);}
+    .history{display:none;margin-top:10px;}
+    .history.active{display:block;}
+  </style>
+</head>
+<body>
+  <!-- Clouds -->
+  <div class="cloud" style="width:100px;height:60px;top:50px;"></div>
+  <div class="cloud" style="width:150px;height:80px;top:120px;"></div>
+  <div class="cloud" style="width:80px;height:50px;top:200px;"></div>
+
+  <!-- Login Page -->
+  <div id="loginPage">
+    <div id="loginBox">
+      <h2>Store Login</h2>
+      <input type="text" id="username" placeholder="Username"><br>
+      <input type="password" id="password" placeholder="Password"><br>
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app" style="display:none;">
+    <nav>
+      <div><b>🏬 Luxury Store</b></div>
+      <div>
+        <a href="#" onclick="showPage('inventory')">Inventory</a>
+        <a href="#" onclick="showPage('invoice')">Invoice</a>
+        <a href="#" onclick="showPage('customers')">Customers</a>
+        <a href="#" onclick="showPage('sales')">Sales</a>
+        <a href="#" onclick="showPage('about')">About</a>
+        <a href="#" onclick="logout()">Logout</a>
+      </div>
+      <button onclick="toggleMode()">🌙</button>
+    </nav>
+
+    <!-- Inventory Page -->
+    <div id="inventory" class="page active">
+      <h2>Inventory</h2>
+      <input type="text" id="prodName" placeholder="Product Name">
+      <input type="number" id="prodPrice" placeholder="Price">
+      <input type="number" id="prodStock" placeholder="Stock">
+      <button onclick="addProduct()">Add Product</button>
+      <table>
+        <thead><tr><th>Name</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead>
+        <tbody id="inventoryTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Invoice Page -->
+    <div id="invoice" class="page">
+      <h2>Create Invoice</h2>
+      <input type="text" id="custName" placeholder="Customer Name">
+      <input type="text" id="custPhone" placeholder="Phone">
+      <select id="invProduct"></select>
+      <input type="number" id="invQty" placeholder="Quantity">
+      <button onclick="createInvoice()">Generate</button>
+      <div id="invoiceOutput"></div>
+    </div>
+
+    <!-- Customers Page -->
+    <div id="customers" class="page">
+      <h2>Customers</h2>
+      <div class="customerGrid" id="customerGrid"></div>
+    </div>
+
+    <!-- Sales Page -->
+    <div id="sales" class="page">
+      <h2>Sales</h2>
+      <input type="text" id="salesSearch" placeholder="Search..." oninput="renderSales()">
+      <table id="salesTable">
+        <thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button onclick="window.print()">Print</button>
+    </div>
+
+    <!-- About Page -->
+    <div id="about" class="page">
+      <h2>About</h2>
+      <p>Premium store management system with modern UI.</p>
+    </div>
+  </div>
+
+<script>
+  // ===== LOGIN =====
+  function login(){
+    let u=document.getElementById('username').value;
+    let p=document.getElementById('password').value;
+    if(u==="admin"&&p==="123"){document.getElementById('loginPage').style.display="none";document.getElementById('app').style.display="block";}
+    else{alert("Invalid credentials");}
+  }
+  function logout(){location.reload();}
+
+  // ===== PAGE NAVIGATION =====
+  function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+  // ===== DARK MODE =====
+  function toggleMode(){document.body.classList.toggle('dark');document.querySelector('nav').classList.toggle('dark');}
+
+  // ===== INVENTORY =====
+  let products=JSON.parse(localStorage.getItem('products')||"[]");
+  function renderInventory(){
+    let tbody=document.getElementById('inventoryTable');tbody.innerHTML="";
+    products.forEach((p,i)=>{tbody.innerHTML+=`<tr><td>${p.name}</td><td>${p.price}</td><td>${p.stock}</td><td><button class="btn-red" onclick="deleteProduct(${i})">Delete</button></td></tr>`;});
+    localStorage.setItem('products',JSON.stringify(products));renderInvoiceProducts();
+  }
+  function addProduct(){
+    let name=document.getElementById('prodName').value;
+    let price=document.getElementById('prodPrice').value;
+    let stock=document.getElementById('prodStock').value;
+    if(name&&price&&stock){products.push({name,price,stock});renderInventory();}
+  }
+  function deleteProduct(i){products.splice(i,1);renderInventory();}
+  function renderInvoiceProducts(){
+    let sel=document.getElementById('invProduct');sel.innerHTML="";
+    products.forEach((p,i)=>{sel.innerHTML+=`<option value="${i}">${p.name}</option>`;});
+  }
+
+  // ===== INVOICE =====
+  let invoices=JSON.parse(localStorage.getItem('invoices')||"[]");
+  function createInvoice(){
+    let cname=document.getElementById('custName').value;
+    let phone=document.getElementById('custPhone').value;
+    let pIndex=document.getElementById('invProduct').value;
+    let qty=parseInt(document.getElementById('invQty').value);
+    let prod=products[pIndex];
+    if(!cname||!phone||!prod||!qty){alert("Fill all fields");return;}
+    let total=prod.price*qty;prod.stock-=qty;if(prod.stock<0){alert("Not enough stock");prod.stock=0;return;}
+    let inv={cname,phone,product:prod.name,qty,price:prod.price,total,date:new Date().toLocaleString()};
+    invoices.push(inv);localStorage.setItem('invoices',JSON.stringify(invoices));renderInventory();renderInvoiceOutput(inv);renderCustomers();renderSales();
+  }
+  function renderInvoiceOutput(inv){
+    document.getElementById('invoiceOutput').innerHTML=`<h3>Invoice</h3><p>${inv.cname} (${inv.phone})</p><p>${inv.product} x ${inv.qty} = ${inv.total}</p><p>Date: ${inv.date}</p><button onclick="window.print()">Print</button>`;
+  }
+
+  // ===== CUSTOMERS =====
+  function renderCustomers(){
+    let grid=document.getElementById('customerGrid');grid.innerHTML="";
+    let custs={};
+    invoices.forEach(inv=>{if(!custs[inv.phone])custs[inv.phone]={name:inv.cname,phone:inv.phone,history:[]};custs[inv.phone].history.push(inv);});
+    Object.values(custs).forEach(c=>{
+      let card=document.createElement('div');card.className="customerCard";
+      card.innerHTML=`<h3>${c.name}</h3><p>${c.phone}</p><button onclick="toggleHistory('${c.phone}')">View History</button><div id="hist-${c.phone}" class="history">${c.history.map(h=>`<p>${h.date} - ${h.product} x ${h.qty} = ${h.total}</p>`).join('')}</div>`;
+      grid.appendChild(card);
+    });
+  }
+  function toggleHistory(phone){document.getElementById("hist-"+phone).classList.toggle("active");}
+
+  // ===== SALES =====
+  function renderSales(){
+    let search=document.getElementById("salesSearch").value.toLowerCase();
+    let tbody=document.querySelector("#salesTable tbody");tbody.innerHTML="";
+    invoices.forEach(inv=>{
+      if(inv.cname.toLowerCase().includes(search)||inv.product.toLowerCase().includes(search)){
+        tbody.innerHTML+=`<tr><td>${inv.date}</td><td>${inv.cname}</td><td>${inv.product}</td><td>${inv.qty}</td><td>${inv.total}</td></tr>`;
+      }
+    });
+  }
+
+  renderInventory();renderCustomers();renderSales();
+</script>
+</body>
+</html>
